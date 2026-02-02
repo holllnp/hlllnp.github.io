@@ -124,13 +124,40 @@
         
         .hour-slot.booked {
             border: 2px solid #c62828;
-            cursor: default;
+            cursor: pointer;
         }
         
-        .hour-slot.free:hover {
+        .hour-slot.booked:hover {
+            border: 2px solid #ff9800;
+            background-color: #3e2723;
+        }
+        
+        .hour-slot.selected {
+            border: 2px solid #2196f3;
+            background-color: #1a237e;
+        }
+        
+        .hour-slot.range {
+            border: 2px solid #64b5f6;
+            background-color: #0d47a1;
+        }
+        
+        .hour-slot.disabled {
+            border: 2px solid #555;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .hour-slot.free:hover:not(.disabled) {
             transform: translateY(-5px);
             box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
             background-color: #252525;
+        }
+        
+        .hour-slot.selected:hover:not(.disabled) {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            background-color: #1a237e;
         }
         
         .time {
@@ -156,7 +183,15 @@
             font-style: italic;
         }
         
-        .booking-modal {
+        .selected .username, .range .username {
+            color: #bbdefb;
+        }
+        
+        .disabled .username {
+            color: #888;
+        }
+        
+        .booking-modal, .cancel-modal {
             display: none;
             position: fixed;
             top: 0;
@@ -207,6 +242,16 @@
         .time-value {
             font-size: 18px;
             font-weight: 600;
+        }
+        
+        .duration-warning {
+            background-color: #ff5722;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 500;
         }
         
         .form-group {
@@ -260,6 +305,11 @@
             background-color: #ff9800;
         }
         
+        .btn-primary:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+        }
+        
         .btn-secondary {
             background-color: #333;
             color: #e0e0e0;
@@ -269,11 +319,55 @@
             background-color: #444;
         }
         
+        .btn-danger {
+            background-color: #c62828;
+            color: white;
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        
+        .btn-danger:hover {
+            background-color: #d32f2f;
+        }
+        
         .info-text {
             text-align: center;
             margin-top: 20px;
             color: #aaa;
             font-size: 14px;
+        }
+        
+        .selection-info {
+            background-color: #1a237e;
+            color: #bbdefb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+        
+        .selection-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .control-btn {
+            padding: 10px 20px;
+            background-color: #333;
+            color: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background-color: #444;
         }
         
         .footer {
@@ -299,6 +393,10 @@
             animation: slideIn 0.3s ease;
         }
         
+        .notification.error {
+            background-color: #c62828;
+        }
+        
         @keyframes slideIn {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
@@ -320,19 +418,84 @@
         .booked .hour-indicator {
             background-color: #c62828;
         }
+        
+        .selected .hour-indicator, .range .hour-indicator {
+            background-color: #2196f3;
+        }
+        
+        .disabled .hour-indicator {
+            background-color: #555;
+        }
+        
+        .cancel-icon {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            color: #ff9800;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .hour-slot.booked:hover .cancel-icon {
+            opacity: 1;
+        }
+        
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 102;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .spinner {
+            border: 4px solid #333;
+            border-top: 4px solid #f57c00;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>Загрузка данных...</div>
+    </div>
+    
     <div class="header">
-        <div></div> <!-- Пустой элемент для балансировки -->
+        <div></div>
         <div class="team-name">Phoenix Team</div>
-        <div></div> <!-- Пустой элемент для балансировки -->
+        <div></div>
     </div>
     
     <div class="date-selector">
         <button class="arrow-btn" id="prev-day">&#8592;</button>
-        <div class="date-display" id="current-date">Понедельник, 1 января 2024</div>
+        <div class="date-display" id="current-date"></div>
         <button class="arrow-btn" id="next-day">&#8594;</button>
+    </div>
+    
+    <div class="selection-info" id="selection-info">
+        Выберите начало и конец рабочей смены. Минимальная продолжительность - 2 часа.
+    </div>
+    
+    <div class="selection-controls" id="selection-controls">
+        <button class="control-btn" id="cancel-selection">Отменить выбор</button>
+        <button class="control-btn" id="confirm-selection">Подтвердить выбор</button>
     </div>
     
     <div class="hours-container" id="hours-container">
@@ -340,7 +503,7 @@
     </div>
     
     <div class="info-text">
-        Минимальная бронь - 2 часа. Нажмите на свободный зеленый слот для бронирования.
+        Выберите начало и конец рабочей смены. Минимальная продолжительность - 2 часа. Нажмите на забронированный час для отмены.
     </div>
     
     <div class="booking-modal" id="booking-modal">
@@ -357,8 +520,11 @@
                 </div>
                 <div class="time-block">
                     <div class="time-label">Длительность</div>
-                    <div class="time-value">2 часа</div>
+                    <div class="time-value" id="duration">2 часа</div>
                 </div>
+            </div>
+            <div id="duration-warning" class="duration-warning" style="display: none;">
+                Минимальная продолжительность - 2 часа!
             </div>
             <div class="form-group">
                 <label for="username">Ваш никнейм:</label>
@@ -367,6 +533,33 @@
             <div class="modal-actions">
                 <button class="btn btn-primary" id="confirm-booking">Забронировать</button>
                 <button class="btn btn-secondary" id="cancel-booking">Отмена</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="cancel-modal" id="cancel-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Отмена бронирования</h2>
+            <div class="time-selection">
+                <div class="time-block">
+                    <div class="time-label">Начало</div>
+                    <div class="time-value" id="cancel-start-time">09:00</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-label">Конец</div>
+                    <div class="time-value" id="cancel-end-time">11:00</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-label">Никнейм</div>
+                    <div class="time-value" id="cancel-username">User</div>
+                </div>
+            </div>
+            <p style="text-align: center; margin: 20px 0; color: #ff8a80;">
+                Вы уверены, что хотите отменить это бронирование?
+            </p>
+            <div class="modal-actions">
+                <button class="btn btn-danger" id="confirm-cancel">Да, отменить</button>
+                <button class="btn btn-secondary" id="cancel-cancel">Нет, оставить</button>
             </div>
         </div>
     </div>
@@ -383,21 +576,157 @@
         // Текущая дата
         let currentDate = new Date();
         
-        // Данные о бронированиях (в реальном приложении здесь был бы запрос к серверу)
+        // Данные о бронированиях
         let bookings = {};
         
-        // Инициализация данных
-        function initializeBookings() {
-            // Загружаем данные из localStorage
-            const savedBookings = localStorage.getItem('phoenixTeamBookings');
-            if (savedBookings) {
-                bookings = JSON.parse(savedBookings);
+        // Переменные для выбора диапазона
+        let selectionState = {
+            selecting: false,
+            startHour: null,
+            endHour: null
+        };
+        
+        // URL для Google Apps Script (нужно будет заменить на ваш)
+        const API_URL = 'https://script.google.com/macros/s/AKfycbylIowhhS5zXXnQLOG8866T-6X-qkm4oCQbH65Mxt0tbABf4CnGgcAiJ14CBugoAKcPQQ/exec';
+        
+        // Показать/скрыть загрузку
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+        
+        // Загрузить бронирования с сервера
+        async function loadBookings() {
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_URL}?action=get`);
+                if (!response.ok) throw new Error('Ошибка сети');
+                
+                const data = await response.json();
+                if (data.success) {
+                    bookings = data.bookings || {};
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки бронирований:', error);
+                // В случае ошибки используем локальные данные как fallback
+                const savedBookings = localStorage.getItem('phoenixTeamBookings');
+                if (savedBookings) {
+                    try {
+                        bookings = JSON.parse(savedBookings);
+                    } catch (e) {
+                        bookings = {};
+                    }
+                }
+            } finally {
+                showLoading(false);
+                updateDateDisplay();
             }
         }
         
-        // Сохранение данных о бронированиях
-        function saveBookings() {
-            localStorage.setItem('phoenixTeamBookings', JSON.stringify(bookings));
+        // Сохранить бронирование на сервер
+        async function saveBooking(date, startHour, endHour, username) {
+            showLoading(true);
+            try {
+                const dateStr = date.toISOString().split('T')[0];
+                const bookingData = {
+                    action: 'add',
+                    date: dateStr,
+                    startHour: startHour,
+                    endHour: endHour,
+                    username: username
+                };
+                
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(bookingData)
+                });
+                
+                if (!response.ok) throw new Error('Ошибка сети');
+                
+                const data = await response.json();
+                if (data.success) {
+                    // Обновляем локальные данные
+                    for (let hour = startHour; hour < endHour; hour++) {
+                        const key = `${dateStr}_${hour}`;
+                        bookings[key] = {
+                            username: username,
+                            startHour: startHour,
+                            endHour: endHour
+                        };
+                    }
+                    // Сохраняем локальную копию как fallback
+                    localStorage.setItem('phoenixTeamBookings', JSON.stringify(bookings));
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('Ошибка сохранения бронирования:', error);
+                // Fallback: сохраняем локально
+                const dateStr = date.toISOString().split('T')[0];
+                for (let hour = startHour; hour < endHour; hour++) {
+                    const key = `${dateStr}_${hour}`;
+                    bookings[key] = {
+                        username: username,
+                        startHour: startHour,
+                        endHour: endHour
+                    };
+                }
+                localStorage.setItem('phoenixTeamBookings', JSON.stringify(bookings));
+                return true;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Удалить бронирование с сервера
+        async function deleteBooking(date, startHour, endHour) {
+            showLoading(true);
+            try {
+                const dateStr = date.toISOString().split('T')[0];
+                const bookingData = {
+                    action: 'delete',
+                    date: dateStr,
+                    startHour: startHour,
+                    endHour: endHour
+                };
+                
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(bookingData)
+                });
+                
+                if (!response.ok) throw new Error('Ошибка сети');
+                
+                const data = await response.json();
+                if (data.success) {
+                    // Удаляем из локальных данных
+                    for (let hour = startHour; hour < endHour; hour++) {
+                        const key = `${dateStr}_${hour}`;
+                        delete bookings[key];
+                    }
+                    // Обновляем локальную копию
+                    localStorage.setItem('phoenixTeamBookings', JSON.stringify(bookings));
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('Ошибка удаления бронирования:', error);
+                // Fallback: удаляем локально
+                const dateStr = date.toISOString().split('T')[0];
+                for (let hour = startHour; hour < endHour; hour++) {
+                    const key = `${dateStr}_${hour}`;
+                    delete bookings[key];
+                }
+                localStorage.setItem('phoenixTeamBookings', JSON.stringify(bookings));
+                return true;
+            } finally {
+                showLoading(false);
+            }
         }
         
         // Форматирование даты
@@ -408,6 +737,13 @@
         
         // Форматирование времени
         function formatTime(hour) {
+            const nextHour = (hour + 1) % 24;
+            const nextHourStr = nextHour.toString().padStart(2, '0');
+            return `${hour.toString().padStart(2, '0')}:00 - ${nextHourStr}:00`;
+        }
+        
+        // Форматирование времени для отображения в модальном окне
+        function formatTimeForModal(hour) {
             return `${hour.toString().padStart(2, '0')}:00`;
         }
         
@@ -423,22 +759,133 @@
             return bookings[key] !== undefined;
         }
         
-        // Получение никнейма для часа
-        getUsernameForHour(date, hour) {
+        // Получение данных бронирования для часа
+        function getBookingForHour(date, hour) {
             const key = getBookingKey(date, hour);
             return bookings[key] || null;
         }
         
-        // Бронирование часов
-        function bookHours(date, startHour, username) {
-            const endHour = startHour + 2;
-            
+        // Получение никнейма для часа
+        function getUsernameForHour(date, hour) {
+            const booking = getBookingForHour(date, hour);
+            return booking ? booking.username : null;
+        }
+        
+        // Проверка, свободен ли диапазон часов
+        function isRangeAvailable(date, startHour, endHour) {
             for (let hour = startHour; hour < endHour; hour++) {
-                const key = getBookingKey(date, hour);
-                bookings[key] = username;
+                if (isHourBooked(date, hour)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        
+        // Найти диапазон бронирования по одному из часов
+        function findBookingRange(date, hour) {
+            const booking = getBookingForHour(date, hour);
+            if (!booking) return null;
+            
+            return {
+                startHour: booking.startHour,
+                endHour: booking.endHour,
+                username: booking.username
+            };
+        }
+        
+        // Начать выбор диапазона
+        function startSelection(hour) {
+            selectionState.selecting = true;
+            selectionState.startHour = hour;
+            selectionState.endHour = null;
+            
+            document.getElementById('selection-info').style.display = 'block';
+            document.getElementById('selection-controls').style.display = 'flex';
+            
+            updateSelectionInfo();
+            renderHoursForDate(currentDate);
+        }
+        
+        // Обновить выбранный диапазон
+        function updateSelection(hour) {
+            if (!selectionState.selecting || selectionState.startHour === null) return;
+            
+            if (hour < selectionState.startHour) {
+                selectionState.endHour = selectionState.startHour;
+                selectionState.startHour = hour;
+            } else {
+                selectionState.endHour = hour;
             }
             
-            saveBookings();
+            updateSelectionInfo();
+            renderHoursForDate(currentDate);
+        }
+        
+        // Завершить выбор диапазона
+        function finishSelection() {
+            if (!selectionState.selecting || selectionState.startHour === null || selectionState.endHour === null) {
+                showNotification('Выберите начало и конец рабочей смены', true);
+                return;
+            }
+            
+            const startHour = Math.min(selectionState.startHour, selectionState.endHour);
+            let endHour = Math.max(selectionState.startHour, selectionState.endHour);
+            
+            endHour = endHour + 1;
+            
+            if (endHour - startHour < 2) {
+                showNotification('Минимальная продолжительность работы - 2 часа!', true);
+                return;
+            }
+            
+            if (!isRangeAvailable(currentDate, startHour, endHour)) {
+                showNotification('Выбранный диапазон пересекается с уже забронированным временем!', true);
+                return;
+            }
+            
+            openBookingModal(currentDate, startHour, endHour);
+        }
+        
+        // Отменить выбор
+        function cancelSelection() {
+            selectionState.selecting = false;
+            selectionState.startHour = null;
+            selectionState.endHour = null;
+            
+            document.getElementById('selection-info').style.display = 'none';
+            document.getElementById('selection-controls').style.display = 'none';
+            
+            renderHoursForDate(currentDate);
+        }
+        
+        // Обновить информацию о выборе
+        function updateSelectionInfo() {
+            const infoElement = document.getElementById('selection-info');
+            
+            if (selectionState.startHour !== null && selectionState.endHour !== null) {
+                const startHour = Math.min(selectionState.startHour, selectionState.endHour);
+                let endHour = Math.max(selectionState.startHour, selectionState.endHour);
+                
+                endHour = endHour + 1;
+                const duration = endHour - startHour;
+                
+                infoElement.textContent = `Выбрано время с ${formatTimeForModal(startHour)} до ${formatTimeForModal(endHour)} (${duration} час${getHoursText(duration)})`;
+                
+                if (duration < 2) {
+                    infoElement.style.backgroundColor = '#c62828';
+                } else {
+                    infoElement.style.backgroundColor = '#1a237e';
+                }
+            } else if (selectionState.startHour !== null) {
+                infoElement.textContent = `Выберите час окончания работы. Начало: ${formatTimeForModal(selectionState.startHour)}`;
+            }
+        }
+        
+        // Функция для правильного склонения слова "час"
+        function getHoursText(hours) {
+            if (hours === 1) return '';
+            if (hours >= 2 && hours <= 4) return 'а';
+            return 'ов';
         }
         
         // Отображение часов на выбранную дату
@@ -446,35 +893,78 @@
             const container = document.getElementById('hours-container');
             container.innerHTML = '';
             
-            // Отображаем 24 часа
+            let selectionStart = null;
+            let selectionEnd = null;
+            
+            if (selectionState.selecting && selectionState.startHour !== null && selectionState.endHour !== null) {
+                selectionStart = Math.min(selectionState.startHour, selectionState.endHour);
+                selectionEnd = Math.max(selectionState.startHour, selectionState.endHour) + 1;
+            }
+            
             for (let hour = 0; hour < 24; hour++) {
                 const hourElement = document.createElement('div');
                 const isBooked = isHourBooked(date, hour);
-                const username = getUsernameForHour(date, hour);
+                const booking = getBookingForHour(date, hour);
+                const username = booking ? booking.username : null;
                 
-                hourElement.className = `hour-slot ${isBooked ? 'booked' : 'free'}`;
+                let slotClass = 'hour-slot ';
+                let slotText = 'Свободно';
+                
+                if (isBooked) {
+                    slotClass += 'booked ';
+                    slotText = username;
+                } else if (selectionState.selecting) {
+                    if (hour === selectionState.startHour) {
+                        slotClass += 'selected ';
+                        slotText = 'Начало';
+                    } else if (selectionStart !== null && selectionEnd !== null && hour >= selectionStart && hour < selectionEnd) {
+                        slotClass += 'range ';
+                        slotText = 'Выбрано';
+                    } else if (hour === (selectionState.endHour !== null ? selectionState.endHour + 1 : null)) {
+                        slotClass += 'selected ';
+                        slotText = 'Конец';
+                    } else {
+                        slotClass += 'free ';
+                    }
+                } else {
+                    slotClass += 'free ';
+                }
+                
+                hourElement.className = slotClass;
                 hourElement.dataset.hour = hour;
                 
-                // Если час уже занят, показываем информацию о брони
+                hourElement.innerHTML = `
+                    <div class="hour-indicator"></div>
+                    ${isBooked ? '<div class="cancel-icon">❌</div>' : ''}
+                    <div class="time">${formatTime(hour)}</div>
+                    <div class="username">${slotText}</div>
+                `;
+                
                 if (isBooked) {
-                    hourElement.innerHTML = `
-                        <div class="hour-indicator"></div>
-                        <div class="time">${formatTime(hour)}</div>
-                        <div class="username">${username}</div>
-                    `;
+                    hourElement.addEventListener('click', () => handleCancelClick(date, hour));
                 } else {
-                    hourElement.innerHTML = `
-                        <div class="hour-indicator"></div>
-                        <div class="time">${formatTime(hour)}</div>
-                        <div class="username">Свободно</div>
-                    `;
-                    
-                    // Добавляем обработчик клика только для свободных часов
-                    hourElement.addEventListener('click', () => openBookingModal(date, hour));
+                    hourElement.addEventListener('click', () => handleHourClick(date, hour));
                 }
                 
                 container.appendChild(hourElement);
             }
+        }
+        
+        // Обработка клика на час
+        function handleHourClick(date, hour) {
+            if (!selectionState.selecting) {
+                startSelection(hour);
+            } else {
+                updateSelection(hour);
+            }
+        }
+        
+        // Обработка клика для отмены
+        function handleCancelClick(date, hour) {
+            const bookingRange = findBookingRange(date, hour);
+            if (!bookingRange) return;
+            
+            openCancelModal(date, bookingRange.startHour, bookingRange.endHour, bookingRange.username);
         }
         
         // Обновление отображаемой даты
@@ -482,49 +972,73 @@
             const dateElement = document.getElementById('current-date');
             dateElement.textContent = formatDate(currentDate);
             
+            cancelSelection();
             renderHoursForDate(currentDate);
         }
         
         // Открытие модального окна бронирования
-        function openBookingModal(date, startHour) {
+        function openBookingModal(date, startHour, endHour) {
             const modal = document.getElementById('booking-modal');
             const startTimeElement = document.getElementById('start-time');
             const endTimeElement = document.getElementById('end-time');
+            const durationElement = document.getElementById('duration');
+            const durationWarning = document.getElementById('duration-warning');
             
-            // Проверяем, свободны ли следующие 2 часа
-            const endHour = startHour + 2;
-            let allFree = true;
+            const duration = endHour - startHour;
             
-            for (let hour = startHour; hour < endHour; hour++) {
-                if (hour >= 24 || isHourBooked(date, hour)) {
-                    allFree = false;
-                    break;
-                }
+            startTimeElement.textContent = formatTimeForModal(startHour);
+            endTimeElement.textContent = formatTimeForModal(endHour);
+            durationElement.textContent = `${duration} час${getHoursText(duration)}`;
+            
+            if (duration < 2) {
+                durationWarning.style.display = 'block';
+                document.getElementById('confirm-booking').disabled = true;
+            } else {
+                durationWarning.style.display = 'none';
+                document.getElementById('confirm-booking').disabled = false;
             }
             
-            if (!allFree) {
-                showNotification('Нельзя забронировать. Следующие 2 часа должны быть свободны.', true);
+            if (!isRangeAvailable(date, startHour, endHour)) {
+                showNotification('Выбранный диапазон пересекается с уже забронированным временем!', true);
                 return;
             }
             
-            // Устанавливаем время в модальном окне
-            startTimeElement.textContent = formatTime(startHour);
-            endTimeElement.textContent = formatTime(endHour);
-            
-            // Сохраняем данные для бронирования
             modal.dataset.bookingDate = date.toISOString();
             modal.dataset.bookingStartHour = startHour;
+            modal.dataset.bookingEndHour = endHour;
             
-            // Очищаем поле ввода
             document.getElementById('username').value = '';
-            
-            // Показываем модальное окно
             modal.style.display = 'flex';
         }
         
-        // Закрытие модального окна
+        // Открытие модального окна отмены
+        function openCancelModal(date, startHour, endHour, username) {
+            const modal = document.getElementById('cancel-modal');
+            const startTimeElement = document.getElementById('cancel-start-time');
+            const endTimeElement = document.getElementById('cancel-end-time');
+            const usernameElement = document.getElementById('cancel-username');
+            
+            startTimeElement.textContent = formatTimeForModal(startHour);
+            endTimeElement.textContent = formatTimeForModal(endHour);
+            usernameElement.textContent = username;
+            
+            modal.dataset.cancelDate = date.toISOString();
+            modal.dataset.cancelStartHour = startHour;
+            modal.dataset.cancelEndHour = endHour;
+            
+            modal.style.display = 'flex';
+        }
+        
+        // Закрытие модального окна бронирования
         function closeBookingModal() {
             const modal = document.getElementById('booking-modal');
+            modal.style.display = 'none';
+            cancelSelection();
+        }
+        
+        // Закрытие модального окна отмены
+        function closeCancelModal() {
+            const modal = document.getElementById('cancel-modal');
             modal.style.display = 'none';
         }
         
@@ -532,7 +1046,7 @@
         function showNotification(message, isError = false) {
             const notification = document.getElementById('notification');
             notification.textContent = message;
-            notification.style.backgroundColor = isError ? '#c62828' : '#2e7d32';
+            notification.className = isError ? 'notification error' : 'notification';
             notification.style.display = 'block';
             
             setTimeout(() => {
@@ -542,10 +1056,9 @@
         
         // Инициализация при загрузке страницы
         document.addEventListener('DOMContentLoaded', () => {
-            initializeBookings();
-            updateDateDisplay();
+            // Сначала загружаем данные с сервера
+            loadBookings();
             
-            // Обработчики для стрелок переключения даты
             document.getElementById('prev-day').addEventListener('click', () => {
                 currentDate.setDate(currentDate.getDate() - 1);
                 updateDateDisplay();
@@ -556,8 +1069,10 @@
                 updateDateDisplay();
             });
             
-            // Обработчики для модального окна
-            document.getElementById('confirm-booking').addEventListener('click', () => {
+            document.getElementById('cancel-selection').addEventListener('click', cancelSelection);
+            document.getElementById('confirm-selection').addEventListener('click', finishSelection);
+            
+            document.getElementById('confirm-booking').addEventListener('click', async () => {
                 const modal = document.getElementById('booking-modal');
                 const usernameInput = document.getElementById('username');
                 const username = usernameInput.value.trim();
@@ -574,33 +1089,61 @@
                 
                 const bookingDate = new Date(modal.dataset.bookingDate);
                 const startHour = parseInt(modal.dataset.bookingStartHour);
+                const endHour = parseInt(modal.dataset.bookingEndHour);
                 
-                // Бронируем 2 часа
-                bookHours(bookingDate, startHour, username);
+                if (!isRangeAvailable(bookingDate, startHour, endHour)) {
+                    showNotification('К сожалению, это время уже забронировано другим сотрудником', true);
+                    closeBookingModal();
+                    return;
+                }
                 
-                // Закрываем модальное окно
-                closeBookingModal();
-                
-                // Обновляем отображение часов
-                updateDateDisplay();
-                
-                // Показываем уведомление об успехе
-                showNotification(`Вы успешно забронировали время с ${formatTime(startHour)} до ${formatTime(startHour + 2)}`);
+                const success = await saveBooking(bookingDate, startHour, endHour, username);
+                if (success) {
+                    closeBookingModal();
+                    renderHoursForDate(bookingDate);
+                    showNotification(`Вы успешно забронировали время с ${formatTimeForModal(startHour)} до ${formatTimeForModal(endHour)}`);
+                } else {
+                    showNotification('Ошибка при бронировании', true);
+                }
             });
             
             document.getElementById('cancel-booking').addEventListener('click', closeBookingModal);
             
-            // Закрытие модального окна при клике вне его
+            document.getElementById('confirm-cancel').addEventListener('click', async () => {
+                const modal = document.getElementById('cancel-modal');
+                const cancelDate = new Date(modal.dataset.cancelDate);
+                const startHour = parseInt(modal.dataset.cancelStartHour);
+                const endHour = parseInt(modal.dataset.cancelEndHour);
+                
+                const success = await deleteBooking(cancelDate, startHour, endHour);
+                if (success) {
+                    closeCancelModal();
+                    renderHoursForDate(cancelDate);
+                    showNotification(`Бронирование с ${formatTimeForModal(startHour)} до ${formatTimeForModal(endHour)} успешно отменено`);
+                } else {
+                    showNotification('Ошибка при отмене бронирования', true);
+                }
+            });
+            
+            document.getElementById('cancel-cancel').addEventListener('click', closeCancelModal);
+            
             document.getElementById('booking-modal').addEventListener('click', (e) => {
                 if (e.target.id === 'booking-modal') {
                     closeBookingModal();
                 }
             });
             
-            // Закрытие модального окна по нажатию Escape
+            document.getElementById('cancel-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'cancel-modal') {
+                    closeCancelModal();
+                }
+            });
+            
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     closeBookingModal();
+                    closeCancelModal();
+                    cancelSelection();
                 }
             });
         });
